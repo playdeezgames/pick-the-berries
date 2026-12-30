@@ -285,7 +285,12 @@ draw_tube :: proc(rings: []Ring, rgb: u32) {
 			k := (j + 1) % SIDES
 			q := [4]V3{c[i][j], c[i][k], c[i + 1][k], c[i + 1][j]}
 			fc := (q[0] + q[1] + q[2] + q[3]) / 4
-			if away(fc, axis) {continue}
+			// The face's own normal, not just the way out from the axis: a tapering tube's faces look
+			// partly along it (the horse's rump lost its lower half from behind, December 30, 2026).
+			e, h, out := q[2] - q[0], q[3] - q[1], fc - axis
+			normal := V3{e.y * h.z - e.z * h.y, e.z * h.x - e.x * h.z, e.x * h.y - e.y * h.x}
+			if normal.x * out.x + normal.y * out.y + normal.z * out.z < 0 {normal = -normal}
+			if normal.x * fc.x + normal.y * fc.y + normal.z * fc.z >= 0 {continue}
 			draw_cam_poly(q[:], BG, 1, rgb)
 		}
 	}

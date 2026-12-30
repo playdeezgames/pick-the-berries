@@ -71,19 +71,25 @@ draw_horse :: proc(o, f, r: V3, stride: f32, nod: f32) {
 		return
 	}
 	Part :: struct {
-		rings: [4]Ring,
+		rings: [5]Ring,
 		n:     int,
 		dist:  f32,
 	}
 	parts: [7]Part
 	bob := 0.03 * math.sin(stride * 4 * math.PI)
-	body := [4]Station{{0, 1.15 + bob, 0.16, 0.2, 0, 1}, {0.25, 1.17 + bob, 0.3, 0.33, 0, 1}, {1.0, 1.12 + bob, 0.29, 0.33, 0, 1}, {1.35, 1.2 + bob, 0.17, 0.24, 0, 1}}
+	body := [5]Station {
+		{0, 1.14 + bob, 0.15, 0.17, 0, 1},
+		{0.1, 1.14 + bob, 0.27, 0.29, 0, 1},
+		{0.38, 1.14 + bob, 0.31, 0.34, 0, 1},
+		{1.0, 1.12 + bob, 0.29, 0.33, 0, 1},
+		{1.35, 1.2 + bob, 0.17, 0.24, 0, 1},
+	}
 	neck := [3]Station{{1.2, 1.3 + bob, 0.13, 0.24, -0.7, 0.7}, {1.5, 1.62 + bob - nod * 0.5, 0.1, 0.17, -0.7, 0.7}, {1.68, 1.86 + bob - nod, 0.08, 0.13, -0.7, 0.7}}
 	head := [3]Station{{1.6, 1.94 + bob - nod, 0.09, 0.12, 0.5, 0.85}, {1.82, 1.82 + bob - nod, 0.09, 0.11, 0.5, 0.85}, {2.1, 1.6 + bob - nod, 0.055, 0.07, 0.5, 0.85}}
 	for s, i in body {parts[0].rings[i] = ring(o, f, r, s)}
 	for s, i in neck {parts[1].rings[i] = ring(o, f, r, s)}
 	for s, i in head {parts[2].rings[i] = ring(o, f, r, s)}
-	parts[0].n, parts[1].n, parts[2].n = 4, 3, 3
+	parts[0].n, parts[1].n, parts[2].n = 5, 3, 3
 	for leg in 0 ..< 4 {
 		hind, left := leg < 2, leg % 2 == 0
 		phase := stride + (0 if hind == left else 0.5) // a trot's diagonal pairs
@@ -93,7 +99,7 @@ draw_horse :: proc(o, f, r: V3, stride: f32, nod: f32) {
 		w: f32 = 0.18 if hind else 1.15
 		u: f32 = -0.17 if left else 0.17
 		p := &parts[3 + leg]
-		p.rings[0] = ring(o + r * u, f, r, {w, 1.0 + bob, 0.09, 0.12, 1, 0})
+		p.rings[0] = ring(o + r * u, f, r, {w, 1.0 + bob, 0.08, 0.14 if hind else 0.12, 1, 0})
 		p.rings[1] = ring(o + r * u, f, r, {w + swing * 0.5 + 0.02, 0.5, 0.05, 0.06, 1, 0})
 		p.rings[2] = ring(o + r * u, f, r, {w + swing, lift, 0.06, 0.07, 1, 0})
 		p.n = 3
@@ -102,22 +108,36 @@ draw_horse :: proc(o, f, r: V3, stride: f32, nod: f32) {
 		mid := (p.rings[0][0] + p.rings[0][4] + p.rings[p.n - 1][0] + p.rings[p.n - 1][4]) / 4 - cam.pos
 		p.dist = mid.x * mid.x + mid.y * mid.y + mid.z * mid.z
 	}
-	for i in 1 ..< len(parts) {
-		for j := i; j > 0 && parts[j - 1].dist < parts[j].dist; j -= 1 {parts[j - 1], parts[j] = parts[j], parts[j - 1]}
+	far_first :: proc(ps: []Part) {
+		for i in 1 ..< len(ps) {
+			for j := i; j > 0 && ps[j - 1].dist < ps[j].dist; j -= 1 {ps[j - 1], ps[j] = ps[j], ps[j - 1]}
+		}
 	}
-	for &p in parts {draw_tube(p.rings[:p.n], HORSE_LINE)}
 	at :: proc(o, f, r: V3, u, v, w: f32) -> V3 {return o + r * u + f * w + V3{0, v, 0}}
-	// Ears, and a tail when seen from behind.
+	draw_tail :: proc(o, f, r: V3, bob, stride: f32, ring: proc(o, f, r: V3, s: Station) -> Ring) {
+		sway := 0.06 * math.sin(stride * 2 * math.PI)
+		tail := [4]Ring {
+			ring(o, f, r, {0.0, 1.3 + bob, 0.025, 0.025, 1, 0}),
+			ring(o + r * (sway * 0.3), f, r, {-0.09, 1.14 + bob, 0.05, 0.04, 1, 0}),
+			ring(o + r * (sway * 0.7), f, r, {-0.11, 0.85, 0.055, 0.045, 1, 0}),
+			ring(o + r * sway, f, r, {-0.08, 0.55, 0.015, 0.015, 1, 0}),
+		}
+		draw_tube(tail[:], HORSE_LINE)
+	}
+	behind := cam.pos - o
+	from_behind := behind.x * f.x + behind.z * f.z < 0.1
+	// The legs go first: their tops are inside the body, which the eye is always above, so the body covers them.
+	legs, rest := parts[3:], parts[:3]
+	far_first(legs)
+	far_first(rest)
+	if !from_behind {draw_tail(o, f, r, bob, stride, ring)}
+	for &p in legs {draw_tube(p.rings[:p.n], HORSE_LINE)}
+	for &p in rest {draw_tube(p.rings[:p.n], HORSE_LINE)}
 	for u in ([2]f32{-0.06, 0.06}) {
 		e := [3]V3{at(o, f, r, u - 0.03, 2.02 + bob - nod, 1.6), at(o, f, r, u + 0.03, 2.02 + bob - nod, 1.6), at(o, f, r, u * 1.3, 2.18 + bob - nod, 1.6)}
 		draw_poly(e[:], HORSE_LINE)
 	}
-	behind := cam.pos - o
-	if behind.x * f.x + behind.z * f.z < 0.2 {
-		sway := 0.05 * math.sin(stride * 2 * math.PI)
-		tail := [4]V3{at(o, f, r, -0.04, 1.3 + bob, -0.02), at(o, f, r, 0.04, 1.3 + bob, -0.02), at(o, f, r, 0.07 + sway, 0.6, -0.12), at(o, f, r, -0.07 + sway, 0.6, -0.12)}
-		draw_poly(tail[:], HORSE_LINE)
-	}
+	if from_behind {draw_tail(o, f, r, bob, stride, ring)}
 }
 
 // Someone at the counter's far side.
