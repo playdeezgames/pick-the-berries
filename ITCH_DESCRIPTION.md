@@ -1,5 +1,6 @@
 <!-- https://thegrumpygamedev.itch.io/pick-the-berries (no page yet). Not a jam entry. Pasted in by hand;
-     nothing here is published by the repo. DRAFT December 31, 2026: not yet approved by the user. -->
+     nothing here is published by the repo. Copy, cover and screenshots approved by the
+     user December 31, 2026 ("Approve them"). -->
 
 # Pick the Berries
 

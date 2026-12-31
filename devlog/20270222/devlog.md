@@ -1,5 +1,5 @@
-<!-- For February 22, 2027. DRAFT December 31, 2026: not yet approved by the user; posting it needs the user's
-     yes on the day. Post type: Major update or launch. Picture: assets/screenshots/05-road.png. -->
+<!-- For February 22, 2027. Approved by the user December 31, 2026 ("Approve them"); posting it still needs
+     the user's yes on the day. Post type: Major update or launch. Picture: assets/screenshots/05-road.png. -->
 
 # Pick the Berries: there are bushes, there is a horse
 

@@ -31,6 +31,6 @@ In the page, `memory.exports.qa_advance(secs)` steps and draws; `qa_set(what, n)
   commit `docs/`, push only when the user says push.
 - itch.io: no page yet; first release booked for February 22, 2027 (Coxswain 121). `tools/ship.sh` (TARGET
   `thegrumpygamedev/pick-the-berries:html`) and the `shippit.sh` wrapper push only with `--push`, only on the user's
-  "ship", after `ship_today` in Coxswain. `ITCH_DESCRIPTION.md`, `assets/cover.png` and `devlog/20270222/` are
-  drafts until the user approves them.
+  "ship", after `ship_today` in Coxswain. `ITCH_DESCRIPTION.md`, `assets/cover.png` and `devlog/20270222/` were
+  approved by the user December 31, 2026.
 - `tools/make_shots.sh` redraws `assets/screenshots/` and the cover from the real build (`tools/shot.html`).
