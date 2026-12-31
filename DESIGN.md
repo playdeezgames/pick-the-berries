@@ -24,6 +24,8 @@
   arriving. The farm starts with a full load of supplies and $20.
 - **Never stuck:** `reserve()` is what the next load still costs; the shop refuses any purchase that would leave
   less. A test buys at random 400 times over to check it.
+- **Never shut in (December 31, 2026, from the user's finding):** a box cannot be set down where it would cut the
+  open ground in two (`blocks_way()`), such as the lane between the bushes. Checked for the longest cart too.
 - Orders are 1 to 4 cartons, up to 3 to 6; an armful is 6. Nobody loses patience.
 - Helpers are paid once. Pickers use the farm's own bushes and boxes and leave full boxes on the PACKED pile; the
   loader moves those to the cart; the stall hand unpacks and serves.

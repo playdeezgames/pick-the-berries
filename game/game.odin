@@ -385,6 +385,45 @@ walkable :: proc(g: ^Game, x, z: int) -> bool {
 	return thing(g, x, z) == .Floor && box_at(g, x, z) == nil
 }
 
+// Would a box here cut the ground around it in two, shutting the player in or out? Checked with the
+// cart as it is and at its longest, so that buying a longer one cannot close the way either.
+blocks_way :: proc(g: ^Game, x, z: int) -> bool {
+	return splits_ground(g, x, z, false) || splits_ground(g, x, z, true)
+}
+
+@(private = "file")
+splits_ground :: proc(g: ^Game, x, z: int, longest_cart: bool) -> bool {
+	open :: proc(g: ^Game, x, z: int, longest_cart: bool) -> bool {
+		if !walkable(g, x, z) {return false}
+		return !(longest_cart && x < CART_X1 && cart_ground(g, x, z))
+	}
+	seen: [FARM_D][FARM_W]bool
+	stack: [FARM_W * FARM_D][2]int
+	seen[z][x] = true // the box: no way through
+	started := false
+	for d in Dir {
+		sx, sz := x + DIR_DX[d], z + DIR_DZ[d]
+		if !open(g, sx, sz, longest_cart) || seen[sz][sx] {continue}
+		if started {return true} // a side the first flood never reached
+		started = true
+		seen[sz][sx] = true
+		stack[0] = {sx, sz}
+		n := 1
+		for n > 0 {
+			n -= 1
+			c := stack[n]
+			for e in Dir {
+				nx, nz := c.x + DIR_DX[e], c.y + DIR_DZ[e]
+				if !open(g, nx, nz, longest_cart) || seen[nz][nx] {continue}
+				seen[nz][nx] = true
+				stack[n] = {nx, nz}
+				n += 1
+			}
+		}
+	}
+	return false
+}
+
 faced :: proc(g: ^Game) -> (x, z: int) {
 	return int(g.px) + DIR_DX[g.facing], int(g.pz) + DIR_DZ[g.facing]
 }
@@ -603,6 +642,8 @@ farm_action :: proc(g: ^Game) {
 			refuse(g, "Nothing there.")
 		} else if cart_ground(g, x, z) {
 			refuse(g, "Keep the cart's ground clear.")
+		} else if blocks_way(g, x, z) {
+			refuse(g, "A box there would block the way.")
 		} else {
 			g.ground[z][x] = g.held_box
 			g.hands = .Empty
@@ -1032,6 +1073,9 @@ hint :: proc(g: ^Game, buf: []u8) -> string {
 			return fmt.bprintf(buf, "Box, %d of 24 full.  Space: take a carton  F: lift the box", b.full)
 		}
 		if g.hands == .Empty {return "A full box.  Space: lift it"}
+		if g.hands == .Carton && g.units == 0 && b.empties + b.full < CARTONS_PER_BOX {
+			return fmt.bprintf(buf, "Box, %d of 24 full.  Space: put the carton back  F: lift the box", b.full)
+		}
 		return fmt.bprintf(buf, "Box, %d of 24 full", b.full)
 	}
 	switch thing(g, x, z) {
@@ -1065,7 +1109,11 @@ hint :: proc(g: ^Game, buf: []u8) -> string {
 		if g.hands == .Box {return "Space: put the box on the tables"}
 		return fmt.bprintf(buf, "Tables, %d cartons.  Space: take one  F: put one back", g.stall)
 	case .Floor:
-		if g.hands == .Box && g.place == .Farm {return "Space: set the box down"}
+		if g.hands == .Box && g.place == .Farm {
+			if cart_ground(g, x, z) {return "The cart's ground.  No box here"}
+			if blocks_way(g, x, z) {return "A box here would block the way"}
+			return "Space: set the box down"
+		}
 	case .Bare:
 		return "Bare soil, room for a bush"
 	case .Outside, .Street:

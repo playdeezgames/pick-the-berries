@@ -276,3 +276,57 @@ every_bush_can_be_reached :: proc(t: ^testing.T) {
 	}
 	for c in ([][2]int{{0, 8}, {0, 10}, {0, 12}, {3, 10}, {8, 11}}) {testing.expect(t, go_face(&g, c[0], c[1]))}
 }
+
+@(test)
+a_box_never_blocks_the_way :: proc(t: ^testing.T) {
+	// The lane between the bushes: set down there, a box shut the player in behind it.
+	g := new_game()
+	g.screen = .Play
+	g.hands = .Box
+	g.held_box = {true, CARTONS_PER_BOX, 0}
+	g.px, g.pz, g.facing = 6, 5, .South
+	press(&g, .Action)
+	testing.expect_value(t, g.hands, Hands.Box)
+	testing.expect(t, box_at(&g, 6, 6) == nil)
+	press(&g, .Forward)
+	testing.expect_value(t, g.pz, 6)
+
+	// Boxes set down anywhere the game allows, in any order and number: all the open ground stays
+	// one piece, now and with the longest cart.
+	for seed in u32(1) ..= 100 {
+		h := new_game(seed)
+		h.screen = .Play
+		h.levels[int(Upgrade.Bushes)] = u8(random(&h, 5))
+		h.levels[int(Upgrade.Cart)] = u8(random(&h, 4))
+		placed := 0
+		for _ in 0 ..< 400 {
+			x, z := int(random(&h, FARM_W)), int(random(&h, FARM_D))
+			if !walkable(&h, x, z) || cart_ground(&h, x, z) || blocks_way(&h, x, z) {continue}
+			h.ground[z][x] = {true, CARTONS_PER_BOX, 0}
+			placed += 1
+			testing.expect_value(t, ground_pieces(&h), 1)
+		}
+		testing.expect(t, placed > 10)
+		h.levels[int(Upgrade.Cart)] = 3
+		testing.expect_value(t, ground_pieces(&h), 1)
+	}
+}
+
+ground_pieces :: proc(g: ^Game) -> int {
+	flood :: proc(g: ^Game, seen: ^[FARM_D][FARM_W]bool, x, z: int) {
+		if !walkable(g, x, z) || seen[z][x] {return}
+		seen[z][x] = true
+		for d in Dir {flood(g, seen, x + DIR_DX[d], z + DIR_DZ[d])}
+	}
+	seen: [FARM_D][FARM_W]bool
+	n := 0
+	for z in 0 ..< FARM_D {
+		for x in 0 ..< FARM_W {
+			if walkable(g, x, z) && !seen[z][x] {
+				n += 1
+				flood(g, &seen, x, z)
+			}
+		}
+	}
+	return n
+}
