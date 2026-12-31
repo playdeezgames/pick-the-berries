@@ -29,7 +29,7 @@ In the page, `memory.exports.qa_advance(secs)` steps and draws; `qa_set(what, n)
 - Never `git push` or ship to itch.io unless the user says so. GitHub Pages serves `main` `/docs` at
   https://playdeezgames.github.io/pick-the-berries/ (public repo, December 30, 2026). To update: `tools/pages.sh`,
   commit `docs/`, push only when the user says push.
-- itch.io: no page yet; first release booked for February 22, 2027 (Coxswain 121). `tools/ship.sh` (TARGET
+- itch.io: https://thegrumpygamedev.itch.io/pick-the-berries is a Draft (edit id 5860742); first release booked for February 22, 2027 (Coxswain 121). `tools/ship.sh` (TARGET
   `thegrumpygamedev/pick-the-berries:html`) and the `shippit.sh` wrapper push only with `--push`, only on the user's
   "ship", after `ship_today` in Coxswain. `ITCH_DESCRIPTION.md`, `assets/cover.png` and `devlog/20270222/` were
   approved by the user December 31, 2026.

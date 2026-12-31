@@ -1,4 +1,4 @@
-<!-- https://thegrumpygamedev.itch.io/pick-the-berries (no page yet). Not a jam entry. Pasted in by hand;
+<!-- https://thegrumpygamedev.itch.io/pick-the-berries (Draft since December 31, 2026, edit id 5860742). Not a jam entry. Pasted in by hand;
      nothing here is published by the repo. Copy, cover and screenshots approved by the
      user December 31, 2026 ("Approve them"). -->
 
