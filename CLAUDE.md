@@ -11,6 +11,8 @@ from provisional choices; record any new rule there with the date.
 - `game/`: all rules and state, no JS. `game_test.odin` (`#+build !js`) has a scripted player that does a whole
   round with real commands.
 - `src/web/main.odin`: frame, 3D helpers, text, HUD, shop, saving. `src/web/scenes.odin`: farm, market, road.
+- `web/lootlocker.js`: the shared feedback form, copied unchanged from the vault; its link stays hidden while
+  `LL_KEY` in `index.html` is empty.
 - `web/index.html`: the canvas shim, `SOUNDS` (ordered like `game.Sound`), keys, touch, gamepad, `localStorage`.
 
 `game.Save` is stored byte for byte: only ever add fields at its end, and never reorder enums it holds.
@@ -27,3 +29,8 @@ In the page, `memory.exports.qa_advance(secs)` steps and draws; `qa_set(what, n)
 - Never `git push` or ship to itch.io unless the user says so. GitHub Pages serves `main` `/docs` at
   https://playdeezgames.github.io/pick-the-berries/ (public repo, December 30, 2026). To update: `tools/pages.sh`,
   commit `docs/`, push only when the user says push.
+- itch.io: no page yet; first release booked for February 22, 2027 (Coxswain 121). `tools/ship.sh` (TARGET
+  `thegrumpygamedev/pick-the-berries:html`) and the `shippit.sh` wrapper push only with `--push`, only on the user's
+  "ship", after `ship_today` in Coxswain. `ITCH_DESCRIPTION.md`, `assets/cover.png` and `devlog/20270222/` are
+  drafts until the user approves them.
+- `tools/make_shots.sh` redraws `assets/screenshots/` and the cover from the real build (`tools/shot.html`).

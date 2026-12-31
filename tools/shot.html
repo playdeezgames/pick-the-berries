@@ -1,0 +1,47 @@
+<!doctype html>
+<!-- Screenshot harness (not shipped): plays the real build with real key presses to a named moment, for
+     headless Chrome's --screenshot. tools/make_shots.sh serves it beside the build as
+     shot.html?scene=<name>. The game's own frames are switched off and its clock is stepped by
+     qa_advance. qa_set (src/web/main.odin) jumps to the road, the market, a full cart or every upgrade. -->
+<html><head><style>html,body{margin:0;background:#050a07;overflow:hidden}iframe{display:block;width:100vw;height:100vh;border:0}</style></head>
+<body><script>
+const scene = new URLSearchParams(location.search).get("scene");
+// Compiling the wasm in the background lets headless Chrome's virtual clock run out first.
+const COMPILE_NOW = "WebAssembly.instantiate = async (bytes, imports) => { const module = new WebAssembly.Module(bytes); " +
+  "return { module, instance: new WebAssembly.Instance(module, imports) }; }; WebAssembly.instantiateStreaming = " +
+  "async (response, imports) => WebAssembly.instantiate(await (await response).arrayBuffer(), imports);";
+const NAMES = { w: "KeyW", s: "KeyS", q: "KeyQ", e: "KeyE", a: "KeyA", d: "KeyD", f: "KeyF", _: "Space" };
+const f = document.createElement("iframe");
+const play = () => {
+  const win = f.contentWindow;
+  const game = win.eval("ex()");
+  if (!game.qa_advance || !win.eval("fontAdvance.length")) return setTimeout(play, 20);
+  win.eval("cv.width = 1"); // nothing to draw until the moment is reached
+  const wait = (secs) => game.qa_advance(secs);
+  const keys = (list) => { for (const k of list) { win.dispatchEvent(new win.KeyboardEvent("keydown", { code: NAMES[k] })); wait(0.3); } };
+  // A box from the shed, set down in the yard at (6, 8) with the player south of it, a carton in hand.
+  const box = () => keys("qwwwww_ssssses__");
+  // From there to the bush `n` places right of the lane, a carton picked, and back into the box.
+  const carton = (n) => keys("e" + "w".repeat(n) + "qww____ssq" + "w".repeat(n) + "e_");
+  ({
+    title: () => wait(0.1),
+    pick: () => { keys("_"); box(); for (const n of [1, 1, 2]) carton(n); keys("ewwqww__"); wait(3); },
+    box: () => { keys("_"); box(); for (const n of [1, 1, 1, 2, 2, 2, 3, 3, 3]) carton(n); wait(3); },
+    cart: () => { keys("_"); game.qa_set(0, 0); keys("ddddqs"); wait(3); },
+    road: () => { keys("_"); game.qa_set(1, 5200); keys("ww"); wait(14); },
+    market: () => { game.qa_set(2, 0); keys("_eeww_____qwew"); wait(30); },
+    shop: () => { keys("_qwwwwwqwwe_"); wait(0.1); keys("ss"); },
+    later: () => { keys("_"); game.qa_set(3, 0); game.qa_set(0, 0); keys("ddddddqs"); wait(3); },
+  })[scene === "cover" ? "later" : scene]();
+  const draw = () => { win.eval("fit()"); game.qa_advance(0); };
+  // Chrome resizes the window for the picture, which clears the canvas: draw again.
+  win.addEventListener("resize", draw);
+  draw();
+};
+fetch("index.html").then((r) => r.text()).then((page) => {
+  // No frames of its own, and no footer in the picture.
+  f.srcdoc = page.replace("<head>", "<head><script>requestAnimationFrame = () => 0; " + COMPILE_NOW + "<\/script><style>footer, #touch{display:none !important}</style>");
+  f.onload = play;
+  document.body.append(f);
+});
+</script></body></html>
